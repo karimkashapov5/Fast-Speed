@@ -117,7 +117,6 @@ export class YandexManager {
     }
 
     showRewardedAd(onRewarded, onError) {
-        // На GitHub Pages (вне Яндекса) сразу выдаём награду для удобного теста
         if (!this.ysdk || !this.ysdk.adv) {
             if (onRewarded) onRewarded();
             return;
