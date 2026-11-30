@@ -93,7 +93,6 @@ class FastSpeedGame {
     }
 
     bindUI() {
-        // Выбор трассы
         document.querySelectorAll('.track-card').forEach(card => {
             card.addEventListener('click', () => {
                 document.querySelectorAll('.track-card').forEach(c => c.classList.remove('active'));
@@ -103,7 +102,6 @@ class FastSpeedGame {
             });
         });
 
-        // Кнопка звука
         const soundBtn = document.getElementById('btn-sound');
         if (soundBtn) {
             soundBtn.addEventListener('click', () => {
@@ -112,7 +110,6 @@ class FastSpeedGame {
             });
         }
 
-        // Навигация меню
         document.getElementById('btn-start-race').addEventListener('click', () => {
             this.startRace(this.state.selectedCar);
         });
@@ -129,7 +126,6 @@ class FastSpeedGame {
             this.showScreen('main-menu');
         });
 
-        // Пауза
         document.getElementById('btn-pause').addEventListener('click', () => {
             if (!this.isRacing) return;
             this.isPaused = true;
@@ -156,7 +152,6 @@ class FastSpeedGame {
             this.showScreen('main-menu');
         });
 
-        // Финиш
         document.getElementById('btn-double-reward').addEventListener('click', () => {
             if (this.rewardDoubled) return;
             this.yandex.showRewardedAd(() => {
@@ -180,7 +175,6 @@ class FastSpeedGame {
     }
 
     bindControls() {
-        // Сенсорные кнопки (мультитач)
         const bindTouch = (id, key) => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -206,7 +200,6 @@ class FastSpeedGame {
         bindTouch('btn-brake', 'brake');
         bindTouch('btn-nitro', 'nitro');
 
-        // Клавиатура (для ПК и Яндекс Игр)
         window.addEventListener('keydown', (e) => {
             if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.input.left = true;
             if (e.code === 'ArrowRight' || e.code === 'KeyD') this.input.right = true;
@@ -236,7 +229,7 @@ class FastSpeedGame {
     }
 
     startRace(playerCarId) {
-        const track = TRACKS[this.selectedTrackId] || TRACKS;
+        const track = TRACKS[this.selectedTrackId] || TRACKS[0];
         this.pickups = generateTrackPickups(track);
         this.skidMarks = [];
         this.particles = [];
@@ -245,11 +238,10 @@ class FastSpeedGame {
         this.isRacing = true;
 
         const playerCar = this.garage.getTunedCarData(playerCarId);
-        const startP = track.waypoints;
-        const nextP = track.waypoints;
+        const startP = track.waypoints[0];
+        const nextP = track.waypoints[1];
         const startAngle = Math.atan2(nextP.y - startP.y, nextP.x - startP.x);
 
-        // Подбираем 3 ботов близкого класса под сложность трассы
         const baseBotIdx = Math.min(CARS.length - 1, this.selectedTrackId * 2 + 1);
         const botIds = [
             Math.max(0, baseBotIdx - 1),
@@ -259,14 +251,20 @@ class FastSpeedGame {
 
         this.racers = [
             new Racer(playerCar, true, 0, 1.0),
-            new Racer(CARS[botIds], false, -45, track.botSkill * 0.96),
-            new Racer(CARS[botIds], false, 45, track.botSkill),
-            new Racer(CARS[botIds], false, -20, track.botSkill * 1.03)
+            new Racer(CARS[botIds[0]], false, -45, track.botSkill * 0.96),
+            new Racer(CARS[botIds[1]], false, 45, track.botSkill),
+            new Racer(CARS[botIds[2]], false, -20, track.botSkill * 1.03)
         ];
 
-        // Расставляем 4 машины шахматкой на стартовой решётке
         const fx = Math.cos(startAngle);
         const fy = Math.sin(startAngle);
         const rx = -fy;
         const ry = fx;
 
+        this.racers.forEach((r, idx) => {
+            const row = Math.floor(idx / 2);
+            const col = idx % 2 === 0 ? -34 : 34;
+            const backDist = 55 + row * 68;
+            r.reset(
+                startP.x - fx * backDist + rx * col,
+                startP.y - fy * backDist + ry * col,
