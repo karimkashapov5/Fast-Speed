@@ -1,5 +1,3 @@
-// Прокачанная графика трасс: стартовая арка F1, декорации биомов, зрители, маршал и бонусы
-
 export const TRACKS = [
     {
         id: 0,
@@ -73,7 +71,6 @@ export const TRACKS = [
     }
 ];
 
-// Кэш декораций вокруг каждой трассы, чтобы не генерировать заново каждый кадр
 const sceneryCache = new Map();
 
 function getTrackScenery(track) {
@@ -83,7 +80,6 @@ function getTrackScenery(track) {
     const pts = track.waypoints;
     const minDistFromRoad = track.roadWidth * 0.88;
 
-    // Расставляем декорации по сетке вокруг трассы
     for (let x = -1100; x <= 2300; x += 190) {
         for (let y = -500; y <= 2300; y += 190) {
             const jx = x + Math.sin(x * 0.13 + y) * 55;
@@ -139,20 +135,17 @@ export function generateTrackPickups(track) {
     return pickups;
 }
 
-// Детализированные объекты окружения для каждого биома
 function drawSceneryItem(ctx, theme, item, timeSec) {
     ctx.save();
     ctx.translate(item.x, item.y);
     ctx.scale(item.scale, item.scale);
 
     if (theme === 'city') {
-        // Тень дерева
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
         ctx.arc(8, 10, 26, 0, Math.PI * 2);
         ctx.fill();
 
-        // Ствол и многослойная листва
         ctx.fillStyle = '#5c4033';
         ctx.fillRect(-4, -4, 8, 14);
 
@@ -168,7 +161,6 @@ function drawSceneryItem(ctx, theme, item, timeSec) {
         ctx.fill();
     } else if (theme === 'desert') {
         if (item.variant === 0) {
-            // Скала с тенью
             ctx.fillStyle = 'rgba(0,0,0,0.3)';
             ctx.beginPath();
             ctx.ellipse(6, 8, 30, 20, 0.2, 0, Math.PI * 2);
@@ -191,7 +183,6 @@ function drawSceneryItem(ctx, theme, item, timeSec) {
             ctx.closePath();
             ctx.fill();
         } else {
-            // Ветвистый кактус
             ctx.strokeStyle = '#15803d';
             ctx.lineCap = 'round';
             ctx.lineWidth = 8;
@@ -207,7 +198,6 @@ function drawSceneryItem(ctx, theme, item, timeSec) {
             ctx.stroke();
         }
     } else {
-        // Ночной неон: кибер-башни с подсветкой окон
         const w = 52;
         const h = 52;
         ctx.fillStyle = '#0f172a';
@@ -218,7 +208,6 @@ function drawSceneryItem(ctx, theme, item, timeSec) {
         ctx.lineWidth = 2;
         ctx.strokeRect(-w / 2, -h / 2, w, h);
 
-        // Светящиеся окна на крыше
         ctx.fillStyle = neonColor;
         ctx.globalAlpha = 0.45 + Math.sin(timeSec * 3 + item.x) * 0.25;
         ctx.fillRect(-16, -16, 12, 12);
@@ -229,7 +218,6 @@ function drawSceneryItem(ctx, theme, item, timeSec) {
     ctx.restore();
 }
 
-// Нормальный человечек (маршал с флагом или зритель)
 function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
     ctx.save();
     ctx.translate(x, y);
@@ -292,20 +280,17 @@ function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
 export function drawTrack(ctx, track, pickups, timeSec) {
     const pts = track.waypoints;
 
-    // 1. Декорации вокруг трассы (деревья, скалы, неоновые здания)
     const scenery = getTrackScenery(track);
     for (const item of scenery) {
         drawSceneryItem(ctx, track.theme, item, timeSec);
     }
 
-    // 2. Внешний поребрик и отбойники
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
     pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
 
-    // Тень под дорогой
     ctx.lineWidth = track.roadWidth + 38;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.stroke();
@@ -321,7 +306,6 @@ export function drawTrack(ctx, track, pickups, timeSec) {
     ctx.stroke();
     ctx.restore();
 
-    // 3. Основное асфальтовое полотно + накатанная траектория
     ctx.lineWidth = track.roadWidth;
     ctx.strokeStyle = track.roadColor;
     ctx.stroke();
@@ -330,15 +314,39 @@ export function drawTrack(ctx, track, pickups, timeSec) {
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
     ctx.stroke();
 
-    // 4. Осевая пунктирная разметка
     ctx.save();
-    ctx.setLineDash([34, 34]);
+    ctx.setLineDash([24, 24]);
     ctx.lineWidth = 4;
     ctx.strokeStyle = track.theme === 'neon' ? 'rgba(0, 243, 255, 0.45)' : 'rgba(255, 255, 255, 0.25)';
     ctx.stroke();
     ctx.restore();
 
-    // 5. Стартовая черта, арка Формулы-1 и маршал с флагом
     const startP = pts[0];
     const nextP = pts[1];
     const startAngle = Math.atan2(nextP.y - startP.y, nextP.x - startP.x);
+    const halfW = track.roadWidth / 2;
+
+    ctx.save();
+    ctx.translate(startP.x, startP.y);
+    ctx.rotate(startAngle);
+
+    const sq = 16;
+    for (let y = -halfW; y < halfW; y += sq) {
+        const row = Math.floor((y + halfW) / sq);
+        ctx.fillStyle = row % 2 === 0 ? '#ffffff' : '#111111';
+        ctx.fillRect(-sq, y, sq, sq);
+        ctx.fillStyle = row % 2 === 0 ? '#111111' : '#ffffff';
+        ctx.fillRect(0, y, sq, sq);
+    }
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-10, -halfW - 18, 20, 18);
+    ctx.fillRect(-10, halfW, 20, 18);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(-8, -halfW - 10, 16, track.roadWidth + 20);
+    ctx.strokeStyle = track.curbA;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-8, -halfW - 10, 16, track.roadWidth + 20);
+
+    const isGreen = timeSec > 2.6;
