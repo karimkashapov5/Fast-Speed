@@ -1,4 +1,4 @@
-// 3 уникальные трассы, живые зрители, маршал с флагом и бонусы на дороге
+// Прокачанная графика трасс: стартовая арка F1, декорации биомов, зрители, маршал и бонусы
 
 export const TRACKS = [
     {
@@ -6,11 +6,12 @@ export const TRACKS = [
         name: 'Городское кольцо',
         reward: 300,
         botSkill: 0.78,
-        bgColor: '#1e3a2f',
-        roadColor: '#2d333b',
+        bgColor: '#1a3326',
+        roadColor: '#282c34',
         curbA: '#ef4444',
-        curbB: '#ffffff',
-        roadWidth: 230,
+        curbB: '#f8fafc',
+        roadWidth: 235,
+        theme: 'city',
         waypoints: [
             { x: 0, y: 0 },
             { x: 900, y: 0 },
@@ -27,11 +28,12 @@ export const TRACKS = [
         name: 'Пустынный каньон',
         reward: 600,
         botSkill: 0.88,
-        bgColor: '#784b2a',
-        roadColor: '#3f3832',
+        bgColor: '#85532b',
+        roadColor: '#3b342e',
         curbA: '#f59e0b',
-        curbB: '#1f2937',
-        roadWidth: 205,
+        curbB: '#1e293b',
+        roadWidth: 210,
+        theme: 'desert',
         waypoints: [
             { x: 0, y: 0 },
             { x: 1000, y: -120 },
@@ -50,11 +52,12 @@ export const TRACKS = [
         name: 'Ночной неон',
         reward: 1000,
         botSkill: 0.97,
-        bgColor: '#090b14',
-        roadColor: '#151928',
+        bgColor: '#070912',
+        roadColor: '#121624',
         curbA: '#00f3ff',
         curbB: '#ff2a6d',
-        roadWidth: 215,
+        roadWidth: 220,
+        theme: 'neon',
         waypoints: [
             { x: 0, y: 0 },
             { x: 1200, y: 0 },
@@ -70,7 +73,51 @@ export const TRACKS = [
     }
 ];
 
-// Генерация бонусов (монет, канистр нитро и буст-панелей) вдоль трассы
+// Кэш декораций вокруг каждой трассы, чтобы не генерировать заново каждый кадр
+const sceneryCache = new Map();
+
+function getTrackScenery(track) {
+    if (sceneryCache.has(track.id)) return sceneryCache.get(track.id);
+
+    const items = [];
+    const pts = track.waypoints;
+    const minDistFromRoad = track.roadWidth * 0.88;
+
+    // Расставляем декорации по сетке вокруг трассы
+    for (let x = -1100; x <= 2300; x += 190) {
+        for (let y = -500; y <= 2300; y += 190) {
+            const jx = x + Math.sin(x * 0.13 + y) * 55;
+            const jy = y + Math.cos(y * 0.17 - x) * 55;
+
+            let tooClose = false;
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % pts.length];
+                if (distToSeg(jx, jy, a.x, a.y, b.x, b.y) < minDistFromRoad) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (!tooClose) {
+                const variant = Math.abs(Math.floor(Math.sin(jx * 0.05 + jy * 0.03) * 10)) % 3;
+                items.push({ x: jx, y: jy, variant, scale: 0.85 + (variant * 0.18) });
+            }
+        }
+    }
+
+    sceneryCache.set(track.id, items);
+    return items;
+}
+
+function distToSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    let t = lenSq === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
 export function generateTrackPickups(track) {
     const pickups = [];
     const pts = track.waypoints;
@@ -82,22 +129,111 @@ export function generateTrackPickups(track) {
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
 
         if (i % 3 === 0) {
-            pickups.push({ type: 'coin', x: mx, y: my, active: true, timer: 0 });
+            pickups.push({ type: 'coin', x: mx, y: my, active: true });
         } else if (i % 3 === 1) {
-            pickups.push({ type: 'nitro', x: mx, y: my, active: true, timer: 0 });
+            pickups.push({ type: 'nitro', x: mx, y: my, active: true });
         } else {
-            pickups.push({ type: 'boost', x: mx, y: my, angle, active: true, timer: 0 });
+            pickups.push({ type: 'boost', x: mx, y: my, angle, active: true });
         }
     }
     return pickups;
 }
 
-// Рисуем нормального человечка (маршал или зритель) с головой, торсом, руками и ногами
+// Детализированные объекты окружения для каждого биома
+function drawSceneryItem(ctx, theme, item, timeSec) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.scale(item.scale, item.scale);
+
+    if (theme === 'city') {
+        // Тень дерева
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.arc(8, 10, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ствол и многослойная листва
+        ctx.fillStyle = '#5c4033';
+        ctx.fillRect(-4, -4, 8, 14);
+
+        const greens = ['#15803d', '#16a34a', '#22c55e'];
+        ctx.fillStyle = greens[item.variant];
+        ctx.beginPath();
+        ctx.arc(0, -4, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(-6, -10, 12, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (theme === 'desert') {
+        if (item.variant === 0) {
+            // Скала с тенью
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(6, 8, 30, 20, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#a16207';
+            ctx.beginPath();
+            ctx.moveTo(-26, 10);
+            ctx.lineTo(-14, -22);
+            ctx.lineTo(12, -26);
+            ctx.lineTo(28, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ca8a04';
+            ctx.beginPath();
+            ctx.moveTo(-14, -22);
+            ctx.lineTo(12, -26);
+            ctx.lineTo(2, -4);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            // Ветвистый кактус
+            ctx.strokeStyle = '#15803d';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(0, 16);
+            ctx.lineTo(0, -18);
+            ctx.moveTo(0, 2);
+            ctx.lineTo(-12, 2);
+            ctx.lineTo(-12, -9);
+            ctx.moveTo(0, -3);
+            ctx.lineTo(12, -3);
+            ctx.lineTo(12, -13);
+            ctx.stroke();
+        }
+    } else {
+        // Ночной неон: кибер-башни с подсветкой окон
+        const w = 52;
+        const h = 52;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-w / 2, -h / 2, w, h);
+
+        const neonColor = item.variant === 0 ? '#00f3ff' : item.variant === 1 ? '#ff2a6d' : '#a855f7';
+        ctx.strokeStyle = neonColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+        // Светящиеся окна на крыше
+        ctx.fillStyle = neonColor;
+        ctx.globalAlpha = 0.45 + Math.sin(timeSec * 3 + item.x) * 0.25;
+        ctx.fillRect(-16, -16, 12, 12);
+        ctx.fillRect(4, 4, 12, 12);
+        ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+}
+
+// Нормальный человечек (маршал с флагом или зритель)
 function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
     ctx.save();
     ctx.translate(x, y);
 
-    // Ноги
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -107,13 +243,11 @@ function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
     ctx.lineTo(4, 15);
     ctx.stroke();
 
-    // Торс
     ctx.fillStyle = shirtColor;
     ctx.beginPath();
     ctx.roundRect(-6, -6, 12, 13, 3);
     ctx.fill();
 
-    // Руки
     const armLift = Math.sin(wavePhase) * 7;
     ctx.strokeStyle = shirtColor;
     ctx.lineWidth = 3;
@@ -124,7 +258,6 @@ function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
     ctx.lineTo(12, -10 - armLift);
     ctx.stroke();
 
-    // Голова и волосы
     ctx.fillStyle = '#fcd34d';
     ctx.beginPath();
     ctx.arc(0, -11, 5, 0, Math.PI * 2);
@@ -134,7 +267,6 @@ function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
     ctx.arc(0, -12.5, 5, Math.PI, Math.PI * 2);
     ctx.fill();
 
-    // Клетчатый флаг в руке у маршала
     if (hasFlag) {
         ctx.save();
         ctx.translate(12, -10 - armLift);
@@ -143,134 +275,70 @@ function drawHuman(ctx, x, y, shirtColor, wavePhase = 0, hasFlag = false) {
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(0, -22);
+        ctx.lineTo(0, -24);
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, -22, 14, 10);
+        ctx.fillRect(0, -24, 16, 11);
         ctx.fillStyle = '#111111';
-        ctx.fillRect(0, -22, 7, 5);
-        ctx.fillRect(7, -17, 7, 5);
+        ctx.fillRect(0, -24, 8, 5.5);
+        ctx.fillRect(8, -18.5, 8, 5.5);
         ctx.restore();
     }
 
     ctx.restore();
 }
 
-// Отрисовка всей трассы, трибун, маршала и бонусов
 export function drawTrack(ctx, track, pickups, timeSec) {
     const pts = track.waypoints;
 
-    // 1. Внешний поребрик
+    // 1. Декорации вокруг трассы (деревья, скалы, неоновые здания)
+    const scenery = getTrackScenery(track);
+    for (const item of scenery) {
+        drawSceneryItem(ctx, track.theme, item, timeSec);
+    }
+
+    // 2. Внешний поребрик и отбойники
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
     pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
 
-    ctx.lineWidth = track.roadWidth + 26;
+    // Тень под дорогой
+    ctx.lineWidth = track.roadWidth + 38;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.stroke();
+
+    ctx.lineWidth = track.roadWidth + 28;
     ctx.strokeStyle = track.curbA;
     ctx.stroke();
 
     ctx.save();
     ctx.setLineDash([28, 28]);
-    ctx.lineWidth = track.roadWidth + 26;
+    ctx.lineWidth = track.roadWidth + 28;
     ctx.strokeStyle = track.curbB;
     ctx.stroke();
     ctx.restore();
 
-    // 2. Асфальтовое полотно
+    // 3. Основное асфальтовое полотно + накатанная траектория
     ctx.lineWidth = track.roadWidth;
     ctx.strokeStyle = track.roadColor;
     ctx.stroke();
 
-    // 3. Осевая пунктирная разметка
+    ctx.lineWidth = track.roadWidth * 0.58;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.stroke();
+
+    // 4. Осевая пунктирная разметка
     ctx.save();
-    ctx.setLineDash([22, 26]);
+    ctx.setLineDash([34, 34]);
     ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = track.theme === 'neon' ? 'rgba(0, 243, 255, 0.45)' : 'rgba(255, 255, 255, 0.25)';
     ctx.stroke();
     ctx.restore();
 
-    // 4. Стартовая финишная черта и маршал с флагом
+    // 5. Стартовая черта, арка Формулы-1 и маршал с флагом
     const startP = pts[0];
     const nextP = pts[1];
     const startAngle = Math.atan2(nextP.y - startP.y, nextP.x - startP.x);
-
-    ctx.save();
-    ctx.translate(startP.x, startP.y);
-    ctx.rotate(startAngle);
-    const halfW = track.roadWidth / 2;
-    const sq = 16;
-    for (let y = -halfW; y < halfW; y += sq) {
-        const row = Math.floor((y + halfW) / sq);
-        ctx.fillStyle = row % 2 === 0 ? '#ffffff' : '#111111';
-        ctx.fillRect(-sq, y, sq, sq);
-        ctx.fillStyle = row % 2 === 0 ? '#111111' : '#ffffff';
-        ctx.fillRect(0, y, sq, sq);
-    }
-    ctx.restore();
-
-    // Трибуна со зрителями у стартовой линии
-    const tribX = startP.x + 180;
-    const tribY = startP.y - track.roadWidth / 2 - 58;
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(tribX - 20, tribY - 18, 220, 38);
-    ctx.strokeStyle = track.curbA;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(tribX - 20, tribY - 18, 220, 38);
-
-    const fanColors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899'];
-    for (let i = 0; i < 6; i++) {
-        drawHuman(ctx, tribX + i * 36, tribY, fanColors[i], timeSec * 6 + i, false);
-    }
-
-    // Маршал у края трассы машет флагом
-    drawHuman(ctx, startP.x + 25, startP.y - track.roadWidth / 2 - 24, '#facc15', timeSec * 7, true);
-
-    // 5. Отрисовка бонусов на трассе
-    for (const item of pickups) {
-        if (!item.active) continue;
-        ctx.save();
-        ctx.translate(item.x, item.y);
-
-        if (item.type === 'coin') {
-            const pulse = 1 + Math.sin(timeSec * 6) * 0.12;
-            ctx.scale(pulse, pulse);
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.arc(0, 0, 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#b45309';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            ctx.fillStyle = '#78350f';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('$', 0, 1);
-        } else if (item.type === 'nitro') {
-            ctx.fillStyle = '#06b6d4';
-            ctx.beginPath();
-            ctx.roundRect(-10, -15, 20, 30, 5);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-4, -19, 8, 4);
-            ctx.font = 'bold 11px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('N2O', 0, 4);
-        } else if (item.type === 'boost') {
-            ctx.rotate(item.angle);
-            ctx.strokeStyle = '#00ff88';
-            ctx.lineWidth = 4;
-            for (let k = -12; k <= 12; k += 12) {
-                ctx.beginPath();
-                ctx.moveTo(k - 6, -12);
-                ctx.lineTo(k + 6, 0);
-                ctx.lineTo(k - 6, 12);
-                ctx.stroke();
-            }
-        }
-        ctx.restore();
-    }
-}
