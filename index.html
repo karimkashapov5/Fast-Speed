@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fast Speed</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://yandex.ru" defer></script>
+</head>
+<body>
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="main-menu" class="screen active">
+        <div class="top-bar">
+            <div class="pill">💰 <span id="menu-coins">500</span></div>
+            <div class="pill">🏆 <span id="menu-cups">0</span></div>
+            <button id="btn-sound" class="icon-btn">🔊</button>
+        </div>
+        <h1 class="logo">FAST <span>SPEED</span></h1>
+        <div class="track-selector">
+            <button class="track-card active" data-track="0">🏙️ Городское кольцо<small>Новичок • +300 💰</small></button>
+            <button class="track-card" data-track="1">🏜️ Пустынный каньон<small>Профи • +600 💰</small></button>
+            <button class="track-card" data-track="2">🌃 Ночной неон<small>Босс • +1000 💰</small></button>
+        </div>
+        <button id="btn-start-race" class="btn-primary">🏁 В ГОНКУ!</button>
+        <div class="row-btns">
+            <button id="btn-open-garage" class="btn-sec">🏎️ ГАРАЖ (<span id="unlocked-count">1</span>/7)</button>
+            <button id="btn-open-quests" class="btn-sec">🎁 ЗАДАНИЯ</button>
+        </div>
+    </div>
+
+    <!-- ГАРАЖ (7 МАШИН + ТЮНИНГ) -->
+    <div id="garage-screen" class="screen">
+        <div class="top-bar">
+            <button id="btn-close-garage" class="btn-back">⬅ Назад</button>
+            <b>ГАРАЖ</b>
+            <div class="pill">💰 <span id="garage-coins">500</span></div>
+        </div>
+        <div class="showcase">
+            <canvas id="previewCanvas" width="200" height="110"></canvas>
+            <div class="car-meta">
+                <h3 id="car-name">Street Civic</h3>
+                <div class="bar-wrap"><span>Скорость</span><div class="bar"><div id="stat-speed"></div></div></div>
+                <div class="bar-wrap"><span>Дрифт</span><div class="bar"><div id="stat-grip"></div></div></div>
+                <div class="bar-wrap"><span>Нитро</span><div class="bar"><div id="stat-nitro"></div></div></div>
+            </div>
+        </div>
+        <div id="tuning-panel" class="tune-row">
+            <button class="tune-btn" data-upgrade="speed">⚡ Мотор ур.<span id="lvl-speed">1</span><small id="cost-speed">200 💰</small></button>
+            <button class="tune-btn" data-upgrade="grip">🛞 Шины ур.<span id="lvl-grip">1</span><small id="cost-grip">200 💰</small></button>
+            <button class="tune-btn" data-upgrade="nitro">🔥 Нитро ур.<span id="lvl-nitro">1</span><small id="cost-nitro">200 💰</small></button>
+        </div>
+        <div class="row-btns">
+            <button id="btn-car-action" class="btn-primary">ВЫБРАНО</button>
+            <button id="btn-test-drive" class="btn-ad">🎬 Тест-драйв</button>
+        </div>
+        <div id="cars-list" class="cars-strip"></div>
+    </div>
+
+    <!-- ЗАДАНИЯ И РУЛЕТКА -->
+    <div id="quests-screen" class="screen">
+        <div class="top-bar">
+            <button id="btn-close-quests" class="btn-back">⬅ Назад</button>
+            <b>ЗАДАНИЯ</b>
+            <div class="pill">💰 <span id="quests-coins">500</span></div>
+        </div>
+        <div class="wheel-card">
+            <h3>🎡 Колесо Удачи</h3>
+            <p id="wheel-status">Крути раз в день и забирай призы!</p>
+            <button id="btn-spin-wheel" class="btn-primary">КРУТИТЬ</button>
+        </div>
+        <div id="quests-list" class="quests-list"></div>
+    </div>
+
+    <!-- ИГРА -->
+    <div id="game-screen" class="screen">
+        <div id="hud">
+            <div class="pill">Место: <span id="hud-pos">1</span>/4</div>
+            <div class="pill">Круг: <span id="hud-lap">1</span>/3</div>
+            <div class="pill"><span id="hud-speed">0</span> км/ч</div>
+            <button id="btn-pause" class="icon-btn">⏸️</button>
+        </div>
+        <div id="countdown-banner" class="countdown">3</div>
+        <div class="nitro-bar"><div id="hud-nitro-fill"></div><span>НИТРО</span></div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="touch-controls">
+            <div class="ctrl-grp">
+                <button id="btn-left" class="t-btn">◀</button>
+                <button id="btn-right" class="t-btn">▶</button>
+            </div>
+            <div class="ctrl-grp">
+                <button id="btn-nitro" class="t-btn nitro">🔥</button>
+                <button id="btn-brake" class="t-btn brake">СТОП</button>
+                <button id="btn-gas" class="t-btn gas">ГАЗ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПАУЗА И ФИНИШ -->
+    <div id="pause-modal" class="modal">
+        <div class="modal-box">
+            <h2>⏸️ ПАУЗА</h2>
+            <button id="btn-resume" class="btn-primary">ПРОДОЛЖИТЬ</button>
+            <button id="btn-quit-race" class="btn-sec">В МЕНЮ</button>
+        </div>
+    </div>
+    <div id="finish-modal" class="modal">
+        <div class="modal-box">
+            <h2 id="finish-title">🏆 ПОБЕДА!</h2>
+            <p id="finish-place">1 место!</p>
+            <div class="pill">Награда: +<span id="finish-reward">300</span> 💰</div>
+            <button id="btn-double-reward" class="btn-ad">🎬 Удвоить (x2)</button>
+            <button id="btn-finish-menu" class="btn-primary">В МЕНЮ</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
