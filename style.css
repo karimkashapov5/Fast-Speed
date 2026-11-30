@@ -1,0 +1,509 @@
+:root {
+    --bg-dark: #0b0d13;
+    --bg-card: rgba(20, 25, 38, 0.88);
+    --cyan: #00f3ff;
+    --pink: #ff2a6d;
+    --green: #00ff88;
+    --gold: #ffcc00;
+    --border: rgba(255, 255, 255, 0.14);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+}
+
+body {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    color: #fff;
+    background-color: var(--bg-dark);
+    background-image: 
+        radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.16), transparent 60%),
+        linear-gradient(45deg, #10131c 25%, transparent 25%),
+        linear-gradient(-45deg, #10131c 25%, transparent 25%);
+    background-size: 100% 100%, 16px 16px, 16px 16px;
+}
+
+.screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    z-index: 5;
+}
+
+.screen.active {
+    display: flex;
+    animation: fadeIn 0.22s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.top-bar, #hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 15;
+}
+
+.pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(6px);
+}
+
+.icon-btn, .btn-back {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.icon-btn:active, .btn-back:active {
+    transform: scale(0.93);
+    border-color: var(--cyan);
+}
+
+.logo {
+    text-align: center;
+    font-size: clamp(34px, 9vw, 54px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+}
+
+.logo span {
+    color: var(--cyan);
+    text-shadow: 0 0 24px var(--cyan);
+}
+
+.track-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.track-card {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    color: #fff;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 16px;
+    font-weight: 800;
+    transition: 0.2s;
+}
+
+.track-card small {
+    color: #9aa5b8;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.track-card.active {
+    border-color: var(--cyan);
+    background: linear-gradient(90deg, rgba(0, 243, 255, 0.18), rgba(20, 25, 38, 0.92));
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.25);
+}
+
+.btn-primary, .btn-sec, .btn-ad {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.12s;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #00f3ff, #0088ff);
+    color: #050811;
+    box-shadow: 0 6px 20px rgba(0, 243, 255, 0.35);
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.btn-sec {
+    background: var(--bg-card);
+    color: #fff;
+    border: 1px solid var(--border);
+}
+
+.btn-ad {
+    background: linear-gradient(135deg, #ffcc00, #ff8800);
+    color: #111;
+    box-shadow: 0 4px 16px rgba(255, 170, 0, 0.3);
+}
+
+.btn-primary:active, .btn-sec:active, .btn-ad:active {
+    transform: scale(0.96);
+}
+
+.row-btns {
+    display: flex;
+    gap: 10px;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.showcase {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#previewCanvas {
+    background: radial-gradient(circle, #1e2638 0%, #0d1018 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    flex-shrink: 0;
+}
+
+.car-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.car-meta h3 {
+    font-size: 17px;
+    color: var(--cyan);
+}
+
+.bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b0bac9;
+}
+
+.bar-wrap span {
+    width: 56px;
+}
+
+.bar {
+    flex: 1;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.bar div {
+    height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    border-radius: 99px;
+    transition: width 0.3s ease;
+}
+
+.tune-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.tune-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 4px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.tune-btn small {
+    color: var(--gold);
+    font-size: 11px;
+}
+
+.tune-btn:active {
+    border-color: var(--green);
+    transform: scale(0.95);
+}
+
+.cars-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    touch-action: pan-x;
+    padding: 4px 2px;
+}
+
+.car-slot {
+    min-width: 105px;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.car-slot.selected {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.3);
+}
+
+.car-slot.locked {
+    opacity: 0.65;
+}
+
+.wheel-card {
+    background: linear-gradient(135deg, rgba(255, 42, 109, 0.2), rgba(20, 25, 38, 0.92));
+    border: 1px solid var(--pink);
+    border-radius: 18px;
+    padding: 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.quests-list {
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.quest-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+#game-screen {
+    padding: 0;
+}
+
+#hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    pointer-events: none;
+}
+
+#hud .icon-btn {
+    pointer-events: auto;
+}
+
+.nitro-bar {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 16px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid var(--cyan);
+    border-radius: 99px;
+    overflow: hidden;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#hud-nitro-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background: linear-gradient(90deg, #0088ff, #00f3ff, #ff2a6d);
+    transition: width 0.1s linear;
+}
+
+.nitro-bar span {
+    position: relative;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px #000;
+}
+
+.countdown {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 76px;
+    font-weight: 900;
+    font-style: italic;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(255, 204, 0, 0.8);
+    z-index: 25;
+    pointer-events: none;
+    display: none;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100dvh;
+}
+
+#touch-controls {
+    position: fixed;
+    bottom: 18px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.ctrl-grp {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    pointer-events: auto;
+}
+
+.t-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(20, 25, 38, 0.7);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 900;
+    backdrop-filter: blur(4px);
+}
+
+.t-btn:active, .t-btn.pressed {
+    transform: scale(0.92);
+    background: rgba(0, 243, 255, 0.35);
+    border-color: var(--cyan);
+}
+
+.t-btn.gas {
+    height: 92px;
+    width: 68px;
+    border-radius: 18px;
+    border-color: var(--green);
+    color: var(--green);
+    font-size: 15px;
+}
+
+.t-btn.brake {
+    height: 68px;
+    width: 60px;
+    border-radius: 16px;
+    border-color: var(--pink);
+    color: var(--pink);
+    font-size: 13px;
+}
+
+.t-btn.nitro {
+    width: 54px;
+    height: 54px;
+    border-color: var(--gold);
+    font-size: 20px;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 15, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 40;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-box {
+    background: #141926;
+    border: 2px solid var(--cyan);
+    border-radius: 22px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 0 35px rgba(0, 243, 255, 0.3);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .track-selector { flex-direction: row; max-width: 100%; }
+    .track-card { flex: 1; padding: 8px 10px; font-size: 13px; }
+    .logo { font-size: 28px; }
+    .btn-primary { padding: 10px; }
+    #garage-screen { padding: 8px 14px; }
+    .showcase { padding: 6px 12px; }
+    #previewCanvas { width: 150px; height: 80px; }
+}
